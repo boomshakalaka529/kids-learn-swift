@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>訂單處理標準作業流程</title>
+    <style>
+        :root {
+            --shopee-orange: #ee4d2d;
+            --eco-green: #15803d;
+            --delivery-blue: #1e3a8a;
+            --bg-gray: #f1f5f9;
+            --font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: var(--font-family) !important;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button { font-family: inherit; cursor: pointer; }
+
+        body {
+            background-color: var(--bg-gray);
+            margin: 0; padding: 0;
+            color: #334155;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        header {
+            background: #2d3748;
+            color: white;
+            padding: 24px 16px;
+            border-radius: 16px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        header h1 { margin: 0; font-size: 1.4rem; font-weight: 700; }
+        .version { font-size: 0.85rem; opacity: 0.8; margin-top: 6px; display: block; }
+
+        .tab-container { display: flex; gap: 8px; margin-bottom: 16px; }
+        .tab-btn {
+            flex: 1; padding: 12px 2px; border: none; border-radius: 10px;
+            background: #cbd5e1; font-weight: 700; font-size: 0.85rem; color: #475569; transition: 0.2s;
+        }
+        
+        /* 標籤啟動顏色 */
+        .tab-btn[onclick*="b2c"].active { background: var(--shopee-orange); color: white; }
+        .tab-btn[onclick*="eco"].active { background: var(--eco-green); color: white; }
+        .tab-btn[onclick*="seller"].active { background: var(--delivery-blue); color: white; }
+
+        .sop-card {
+            background: white; border-radius: 16px; padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); margin-bottom: 16px;
+        }
+
+        .step-title {
+            font-weight: 900; font-size: 1.1rem; border-left: 5px solid;
+            padding-left: 12px; margin-bottom: 15px;
+        }
+
+        /* --- 垂直路徑樣式 --- */
+        .path-timeline {
+            margin: 10px 0 20px 10px;
+            padding-left: 20px;
+            border-left: 2px dashed #cbd5e1;
+        }
+
+        .path-step {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .path-step::before {
+            content: '';
+            position: absolute;
+            left: -27px;
+            top: 6px;
+            width: 12px;
+            height: 12px;
+            background: #475569;
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 0 2px #cbd5e1;
+        }
+
+        .path-label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .path-text {
+            font-weight: 700;
+            color: #1e293b;
+            font-size: 0.95rem;
+        }
+
+        /* --- 參數名片樣式 --- */
+        .param-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .param-row:last-child { border-bottom: none; }
+        .param-label { font-size: 0.9rem; color: #64748b; font-weight: 500; }
+
+        .value-tag {
+            min-width: 125px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 8px 10px;
+            border-radius: 8px;
+        }
+
+        .tag-blue { background: #eff6ff; color: #1e40af; }
+        .tag-green { background: #ecfdf5; color: var(--eco-green); }
+        .tag-orange { background: #fff7ed; color: #c2410c; }
+		
+		/* 針對寬度小於 400px 的手機優化 */
+@media (max-width: 400px) {
+    .path-text {
+        font-size: 0.85rem; /* 微調縮小字體避免過度斷行 */
+    }
+    .value-tag {
+        min-width: 100px; /* 縮小標籤最小寬度 */
+        font-size: 0.8rem;
+    }
+    .step-title {
+        font-size: 1rem;
+    }
+}
+
+        .flow-content { display: none; }
+        .flow-content.active { display: block; }
+        footer { text-align: center; color: #94a3b8; font-size: 0.75rem; padding: 24px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>訂單處理標準作業流程</h1>
+        <span class="version">數碼一號系統操作指南 · v260106</span>
+    </header>
+
+    <div class="tab-container">
+        <button id="btn-b2c" class="tab-btn active" onclick="showFlow('b2c')">🚚 超商/蝦皮店到店</button>
+        <button id="btn-eco" class="tab-btn" onclick="showFlow('eco')">🌱 環保無包裝</button>
+        <button id="btn-seller" class="tab-btn" onclick="showFlow('seller')">🏠 宅配到府</button>
+    </div>
+
+    <div class="sop-card">
+        <div class="step-title" style="color: #475569; border-left-color: #475569;">1. 通用系統路徑與參數</div>
+        <div class="path-timeline">
+            <div class="path-step">
+                <span class="path-label">步驟 1：登入系統</span>
+                <span class="path-text">數碼一號功能選單</span>
+            </div>
+            <div class="path-step">
+                <span class="path-label">步驟 2：功能選擇</span>
+                <span class="path-text">網購作業 ➔ 待出貨 ➔ 蝦皮待出貨訂單</span>
+            </div>
+        </div>
+        <div class="param-row"><span class="param-label">庫存量倉庫</span><span class="value-tag tag-blue">001</span></div>
+        <div class="param-row"><span class="param-label">整張訂單不可缺貨</span><span class="value-tag tag-green">✓ 務必勾選</span></div>
+		<div class="param-row"><span class="param-label">過濾已轉換貨</span><span class="value-tag tag-green">✓ 務必勾選</span></div>
+        <div class="param-row"><span class="param-label">預交貨日</span><span class="value-tag tag-orange">選擇近期區間</span></div>
+    </div>
+
+    <div id="flow-b2c" class="flow-content active">
+        <div class="sop-card">
+            <div class="step-title" style="color: var(--shopee-orange); border-left-color: var(--shopee-orange);">2. 訂單轉單與發票作業</div>
+            <div class="path-timeline">
+                <div class="path-step"><span class="path-label">步驟 3：執行轉單</span><span class="path-text">查詢 ➔ 選擇物流方式(超商/蝦皮店到店/店到家宅配) ➔ 轉揀貨單</span></div>
+                <div class="path-step"><span class="path-label">步驟 4：確認視窗</span><span class="path-text">只轉目前取貨方式，還是全部 ➔ 目前 ➔ 揀貨單</span></div>
+                <div class="path-step">
+                    <span class="path-label">步驟 5：發票填寫</span>
+                    <span class="path-text">來源單號 ➔ 客戶訂單 ➔ 修改 ➔ 發票資訊</span>
+                    <div style="margin-top: 10px; padding: 10px; background: #f8fafc; border-radius: 8px; border-left: 3px solid #cbd5e1;">
+                        <div style="margin-bottom: 8px;">
+                            <span style="font-size: 0.8rem; font-weight: 700; color: #1e40af;">● 情況 1：統一編號</span><br>
+                            <span style="font-size: 0.75rem; color: #475569;">填寫統編/抬頭 ➔ 儲存 ➔ 返回揀貨單</span>
+                        </div>
+                        <div>
+                            <span style="font-size: 0.8rem; font-weight: 700; color: #1e40af;">● 情況 2：發票載具</span><br>
+                            <span style="font-size: 0.75rem; color: #475569;">載具類別碼 ➔ 手機條碼 ➔ 填寫載具顯碼 ➔ 儲存 ➔ 返回揀貨單</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="path-step"><span class="path-label">步驟 6：列印作業</span><span class="path-text">列印託運單 ➔ 標籤列印 ➔ 列印 ➔ 離開</span></div>
+            </div>
+			<div class="param-row"><span class="param-label">託運日期</span><span class="value-tag tag-orange">日期須同預交日</span></div>
+            <div class="param-row"><span class="param-label">列印格式</span><span class="value-tag tag-blue">數碼快手 (A4半)</span></div>
+            <div class="param-row" style="background: #fef2f2; border-radius: 8px; padding: 10px; margin-top: 10px; border: 1px dashed #ef4444;">
+                <span class="param-label" style="color: #b91c1c; font-weight: 900;">⚠︎ 提醒：兩頁以上訂單務必使用訂書機裝訂。</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="flow-eco" class="flow-content">
+        <div class="sop-card">
+            <div class="step-title" style="color: var(--eco-green); border-left-color: var(--eco-green);">2.B 環保無包裝出貨程序</div>
+            <div class="path-timeline">
+                <div class="path-step"><span class="path-label">步驟 3：包裝判定</span><span class="path-text">確認產品原箱 ➔ 檢查是否適合直接貼單</span></div>
+                <div class="path-step"><span class="path-label">步驟 4：封箱處理</span><span class="path-text">膠帶封箱 ➔ 禁止加裝外部塑膠袋</span></div>
+            </div>
+            <div class="param-row"><span class="param-label">外部包材</span><span class="value-tag tag-orange">嚴禁塑膠破壞袋</span></div>
+            <div class="param-row"><span class="param-label">緩衝材料</span><span class="value-tag tag-green">僅限蜂巢紙</span></div>
+            <div class="param-row" style="background: #f0fdf4; border-radius: 8px; padding: 10px; margin-top: 10px; border: 1px dashed #22c55e;">
+                <span class="param-label" style="color: #15803d; font-weight: 900;">⚠️ 注意：託運單請貼於側邊，不可遮蔽原箱圖示。</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="flow-seller" class="flow-content">
+        <div class="sop-card">
+            <div class="step-title" style="color: var(--delivery-blue); border-left-color: var(--delivery-blue);">2.C 宅配與大型物作業</div>
+            <div class="path-timeline">
+                <div class="path-step"><span class="path-label">步驟 3：單號申請</span><span class="path-text">登入大榮系統 ➔ 匯入訂單 ➔ 取得託運單號</span></div>
+                <div class="path-step"><span class="path-label">步驟 4：系統回填</span><span class="path-text">回到數碼一號 ➔ 來源單號回填 ➔ 狀態轉出貨</span></div>
+            </div>
+            <div class="param-row"><span class="param-label">大榮帳號</span><span class="value-tag tag-orange">70001730</span></div>
+            <div class="param-row"><span class="param-label">列印表單</span><span class="value-tag tag-blue">裝箱出貨單</span></div>
+            <div class="param-row" style="background: #eff6ff; border-radius: 8px; padding: 10px; margin-top: 10px; border: 1px dashed #3b82f6;">
+                <span class="param-label" style="color: #1e40af; font-weight: 900;">ℹ️ 提醒：大型物件需加貼「易碎品」紅標。</span>
+            </div>
+        </div>
+    </div>
+
+    <footer>© 2026 品牌電商內部作業規範</footer>
+</div>
+
+<script>
+    function showFlow(type) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('btn-' + type).classList.add('active');
+        document.querySelectorAll('.flow-content').forEach(c => c.classList.remove('active'));
+        document.getElementById('flow-' + type).classList.add('active');
+    }
+</script>
+
+</body>
+</html>
